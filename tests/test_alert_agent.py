@@ -14,8 +14,8 @@ import pytest
 from unittest.mock import Mock, patch, MagicMock
 
 # Set test environment variables
-os.environ["SUPABASE_URL"] = "https://test.supabase.co"
-os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "test-key"
+os.environ.setdefault("SUPABASE_URL", "https://test.supabase.co")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "test-key")
 os.environ["SENDGRID_API_KEY"] = "SG.test-key"
 
 from src.agents.alert_agent import AlertAgent, SavedSearch, NotificationPreferences
@@ -285,8 +285,8 @@ class TestAlertAgentIntegration:
     @pytest.fixture
     def real_alert_agent(self):
         """Create AlertAgent with real Supabase connection."""
-        # Skip if environment variables not set
-        if not os.getenv("SUPABASE_URL") or not os.getenv("SUPABASE_SERVICE_ROLE_KEY"):
+        # The unit tests above set a fake URL, which must not count as configured
+        if os.environ["SUPABASE_URL"] == "https://test.supabase.co":
             pytest.skip("Supabase credentials not configured")
 
         return AlertAgent()

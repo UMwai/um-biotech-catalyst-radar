@@ -47,7 +47,7 @@ jobs:
           cache: 'pip'
 
       - name: Install ruff
-        run: pip install ruff
+        run: pip install "$(grep '^ruff==' requirements.txt)"
 
       - name: Check formatting
         run: ruff format --check src/ tests/

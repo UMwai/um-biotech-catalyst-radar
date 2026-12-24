@@ -7,9 +7,11 @@ This page allows users to:
 - Configure notification preferences (quiet hours, rate limits, channels)
 """
 
-import streamlit as st
-from datetime import datetime
 import os
+from datetime import datetime
+from typing import Any, Dict
+
+import streamlit as st
 
 from supabase import create_client, Client
 
@@ -413,9 +415,6 @@ def render_quick_start_wizard(supabase: Client, user_id: str, user_tier: str) ->
         if st.button("Got it, don't show again", use_container_width=True):
             st.session_state.alerts_onboarded = True
             st.rerun()
-
-
-# Import for type hints
 
 
 if __name__ == "__main__":

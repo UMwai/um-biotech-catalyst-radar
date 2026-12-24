@@ -1,14 +1,12 @@
 """Tests for ExplainerAgent rule-based explanations."""
 
 from datetime import date, timedelta
+
+import pandas as pd
 import pytest
 
 from src.agents.explainer_agent import ExplainerAgent
-from src.utils.historical_data import (
-    classify_therapeutic_area,
-    get_success_rate,
-    get_run_up_estimate,
-)
+from src.utils.therapeutic_areas import classify_therapeutic_area
 
 
 class TestExplainerAgent:
@@ -54,18 +52,8 @@ class TestExplainerAgent:
         assert isinstance(explanation, str)
         assert len(explanation) > 50
         assert "60 days" in explanation
-        assert "run-up" in explanation.lower()
+        assert "not the date results are announced" in explanation
         assert "Disclaimer" in explanation
-
-    def test_explain_trial_historical_success_rate(self, agent, sample_catalyst):
-        """Test explanation for 'historical success rate' question."""
-        explanation = agent.explain_trial(sample_catalyst, "historical_success_rate")
-
-        assert isinstance(explanation, str)
-        assert len(explanation) > 50
-        assert "%" in explanation  # Should contain percentage
-        assert "oncology" in explanation.lower()  # Should classify as oncology
-        assert "Data source" in explanation
 
     def test_explain_trial_market_cap_impact(self, agent, sample_catalyst):
         """Test explanation for 'market cap impact' question."""
@@ -85,15 +73,6 @@ class TestExplainerAgent:
         assert len(explanation) > 50
         assert "450" in explanation  # Enrollment number
         assert "patient" in explanation.lower()
-
-    def test_explain_trial_catalyst_timeline(self, agent, sample_catalyst):
-        """Test explanation for 'catalyst timeline' question."""
-        explanation = agent.explain_trial(sample_catalyst, "catalyst_timeline")
-
-        assert isinstance(explanation, str)
-        assert len(explanation) > 50
-        assert "days" in explanation.lower()
-        assert "entry" in explanation.lower()
 
     def test_explain_trial_unknown_question_type(self, agent, sample_catalyst):
         """Test handling of unknown question type."""
@@ -123,34 +102,6 @@ class TestExplainerAgent:
         explanation = agent.explain_trial(sample_catalyst, "what_does_trial_test")
 
         assert "Phase 2" in explanation
-        assert "100-300 patients" in explanation
-
-    def test_get_historical_context(self, agent):
-        """Test getting historical context for therapeutic area."""
-        context = agent.get_historical_context("oncology", "Phase 3")
-
-        assert context["therapeutic_area"] == "oncology"
-        assert context["phase"] == "Phase 3"
-        assert isinstance(context["success_rate"], float)
-        assert 0 <= context["success_rate"] <= 1
-        assert "%" in context["success_rate_formatted"]
-
-    def test_calculate_run_up_window(self, agent):
-        """Test run-up window calculation."""
-        completion_date = date.today() + timedelta(days=90)
-        market_cap = 1_000_000_000
-
-        window = agent.calculate_run_up_window(completion_date, market_cap)
-
-        assert "optimal_entry_date" in window
-        assert "optimal_days_before" in window
-        assert "expected_run_up" in window
-        assert "risk_level" in window
-        assert "rationale" in window
-
-        assert isinstance(window["optimal_entry_date"], date)
-        assert isinstance(window["optimal_days_before"], int)
-        assert isinstance(window["expected_run_up"], float)
 
     def test_find_similar_catalysts(self, agent, sample_catalyst):
         """Test finding similar catalysts (Phase 1 returns empty)."""
@@ -165,7 +116,7 @@ class TestExplainerAgent:
         questions = agent.get_available_questions()
 
         assert isinstance(questions, list)
-        assert len(questions) == 6  # Should have 6 question types
+        assert len(questions) == 4
 
         for question in questions:
             assert "type" in question
@@ -173,15 +124,31 @@ class TestExplainerAgent:
             assert "icon" in question
             assert "category" in question
 
+    def test_no_statistics_in_any_explanation(self, agent, sample_catalyst):
+        """Unsourced percentages must not creep back into the templates."""
+        for phase in ["Phase 2", "Phase 3"]:
+            for question in agent.get_available_questions():
+                explanation = agent.explain_trial(
+                    {**sample_catalyst, "phase": phase}, question["type"]
+                )
+                assert "%" not in explanation
+
+    @pytest.mark.parametrize("missing", [None, float("nan"), pd.NaT, "2026-05"])
+    def test_unusable_values_do_not_crash(self, agent, sample_catalyst, missing):
+        """Every question should survive missing or malformed data."""
+        sample_catalyst["completion_date"] = missing
+        if not isinstance(missing, str):
+            sample_catalyst.update(market_cap=missing, enrollment=missing)
+        for question in agent.get_available_questions():
+            assert agent.explain_trial(sample_catalyst, question["type"])
+
     def test_disclaimer_in_all_explanations(self, agent, sample_catalyst):
         """Test that disclaimer appears in all explanations."""
         question_types = [
             "what_does_trial_test",
             "why_completion_important",
-            "historical_success_rate",
             "market_cap_impact",
             "enrollment_significance",
-            "catalyst_timeline",
         ]
 
         for q_type in question_types:
@@ -190,8 +157,8 @@ class TestExplainerAgent:
             assert "not financial advice" in explanation
 
 
-class TestHistoricalData:
-    """Test historical data helper functions."""
+class TestTherapeuticAreas:
+    """Test therapeutic area classification."""
 
     def test_classify_therapeutic_area_oncology(self):
         """Test oncology classification."""
@@ -221,84 +188,6 @@ class TestHistoricalData:
         """Test classification with empty string."""
         area = classify_therapeutic_area("")
         assert area == "default"
-
-    def test_get_success_rate_phase_2(self):
-        """Test getting Phase 2 success rate."""
-        rate = get_success_rate("oncology", "Phase 2")
-        assert isinstance(rate, float)
-        assert 0 <= rate <= 1
-        assert rate == 0.30  # Oncology Phase 2→3 rate
-
-    def test_get_success_rate_phase_3(self):
-        """Test getting Phase 3 success rate."""
-        rate = get_success_rate("oncology", "Phase 3")
-        assert isinstance(rate, float)
-        assert 0 <= rate <= 1
-        assert rate == 0.50  # Oncology Phase 3→approval rate
-
-    def test_get_success_rate_default_area(self):
-        """Test getting success rate for unknown therapeutic area."""
-        rate = get_success_rate("unknown_area", "Phase 2")
-        assert isinstance(rate, float)
-        assert 0 <= rate <= 1
-        assert rate == 0.35  # Default Phase 2→3 rate
-
-    def test_get_run_up_estimate_small_cap_90_days(self):
-        """Test run-up estimate for small cap at 90 days."""
-        market_cap = 1_000_000_000  # $1B
-        days = 90
-        run_up = get_run_up_estimate(market_cap, days)
-
-        assert isinstance(run_up, float)
-        assert run_up == 0.35  # 90-day small cap run-up
-
-    def test_get_run_up_estimate_small_cap_60_days(self):
-        """Test run-up estimate for small cap at 60 days."""
-        market_cap = 1_500_000_000  # $1.5B
-        days = 60
-        run_up = get_run_up_estimate(market_cap, days)
-
-        assert isinstance(run_up, float)
-        assert run_up == 0.28  # 60-day small cap run-up
-
-    def test_get_run_up_estimate_mid_cap(self):
-        """Test run-up estimate for mid cap."""
-        market_cap = 3_000_000_000  # $3B
-        days = 60
-        run_up = get_run_up_estimate(market_cap, days)
-
-        assert isinstance(run_up, float)
-        assert run_up == 0.15  # 60-day mid cap run-up
-
-    def test_get_run_up_estimate_short_timeframe(self):
-        """Test run-up estimate for very short timeframe."""
-        market_cap = 1_000_000_000  # $1B
-        days = 15  # Less than 30 days
-        run_up = get_run_up_estimate(market_cap, days)
-
-        assert isinstance(run_up, float)
-        assert 0 <= run_up <= 0.15  # Should be less than 30-day rate
-        # Should be half of 30-day rate (linear interpolation)
-        assert abs(run_up - 0.075) < 0.01
-
-    def test_edge_case_zero_days(self):
-        """Test edge case with zero days until completion."""
-        market_cap = 1_000_000_000
-        days = 0
-        run_up = get_run_up_estimate(market_cap, days)
-
-        assert isinstance(run_up, float)
-        assert run_up == 0.0  # No run-up at zero days
-
-    def test_edge_case_negative_days(self):
-        """Test edge case with negative days (past date)."""
-        market_cap = 1_000_000_000
-        days = -10
-        run_up = get_run_up_estimate(market_cap, days)
-
-        assert isinstance(run_up, float)
-        # Should handle gracefully (likely negative or zero)
-        assert run_up <= 0.0
 
 
 class TestExplanationQuality:

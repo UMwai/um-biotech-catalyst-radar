@@ -3,12 +3,13 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
+# Set explicitly: ruff's default rule set changes between releases
+select = ["E4", "E7", "E9", "F"]
 # Ignore rules that have pre-existing violations
 # TODO: Fix these in a dedicated cleanup PR
 ignore = [
     "E722",   # bare-except - many existing violations
     "F401",   # unused-import - false positives for __all__ exports
-    "F821",   # undefined-name - missing type imports
     "F841",   # unused-variable - some intentional assignments
     "E402",   # module-import-not-at-top - test setup patterns
 ]
@@ -16,3 +17,9 @@ ignore = [
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# "src" matches how Streamlit runs the app (e.g. `from utils...`)
+pythonpath = [".", "src"]
+markers = ["integration: needs a live Supabase project"]

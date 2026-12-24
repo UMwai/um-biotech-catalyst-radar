@@ -301,7 +301,7 @@ def integrate_with_watchlist():
 
                 with col2:
                     # Show quick timing insight
-                    explanation = agent.explain_trial(catalyst, "catalyst_timeline")
+                    explanation = agent.explain_trial(catalyst, "why_completion_important")
                     # Show first 200 characters
                     st.markdown(explanation[:200] + "...")
 
