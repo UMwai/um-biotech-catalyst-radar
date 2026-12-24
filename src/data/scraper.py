@@ -71,10 +71,32 @@ class ClinicalTrialsScraper:
 
     # Therapeutic area keywords for classification
     THERAPEUTIC_AREAS = {
-        "oncology": ["cancer", "tumor", "carcinoma", "leukemia", "lymphoma", "melanoma", "oncology"],
-        "neurology": ["alzheimer", "parkinson", "multiple sclerosis", "epilepsy", "migraine", "neurological"],
+        "oncology": [
+            "cancer",
+            "tumor",
+            "carcinoma",
+            "leukemia",
+            "lymphoma",
+            "melanoma",
+            "oncology",
+        ],
+        "neurology": [
+            "alzheimer",
+            "parkinson",
+            "multiple sclerosis",
+            "epilepsy",
+            "migraine",
+            "neurological",
+        ],
         "cardiovascular": ["heart", "cardiac", "cardiovascular", "hypertension", "atherosclerosis"],
-        "immunology": ["autoimmune", "rheumatoid", "lupus", "crohn", "ulcerative colitis", "psoriasis"],
+        "immunology": [
+            "autoimmune",
+            "rheumatoid",
+            "lupus",
+            "crohn",
+            "ulcerative colitis",
+            "psoriasis",
+        ],
         "infectious": ["hiv", "hepatitis", "covid", "influenza", "bacterial", "viral"],
         "metabolic": ["diabetes", "obesity", "metabolic", "lipid"],
         "respiratory": ["asthma", "copd", "pulmonary", "respiratory"],
@@ -271,7 +293,9 @@ class ClinicalTrialsScraper:
 
         if not df.empty:
             df["completion_date"] = pd.to_datetime(df["completion_date"], errors="coerce")
-            df["study_completion_date"] = pd.to_datetime(df["study_completion_date"], errors="coerce")
+            df["study_completion_date"] = pd.to_datetime(
+                df["study_completion_date"], errors="coerce"
+            )
             df = df.dropna(subset=["completion_date"])
 
         return df
@@ -305,6 +329,7 @@ class ClinicalTrialsScraper:
 
         try:
             import anthropic
+
             client = anthropic.Anthropic(api_key=api_key)
 
             for idx, row in df.head(max_llm_scores).iterrows():
@@ -350,9 +375,15 @@ class ClinicalTrialsScraper:
             df.loc[df.head(max_llm_scores).index, "scoring_model"] = "claude-haiku"
 
         # Heuristic for remaining
-        remaining_mask = df["design_score"].isna() if "design_score" in df.columns else pd.Series([True] * len(df))
+        remaining_mask = (
+            df["design_score"].isna()
+            if "design_score" in df.columns
+            else pd.Series([True] * len(df))
+        )
         if remaining_mask.any():
-            df.loc[remaining_mask, "design_score"] = df.loc[remaining_mask].apply(self._heuristic_design_score, axis=1)
+            df.loc[remaining_mask, "design_score"] = df.loc[remaining_mask].apply(
+                self._heuristic_design_score, axis=1
+            )
             df.loc[remaining_mask, "design_notes"] = "Heuristic scoring"
             df.loc[remaining_mask, "scoring_model"] = "heuristic"
 
@@ -476,7 +507,14 @@ if __name__ == "__main__":
 
     if not df.empty:
         print("\nTop 15 upcoming catalysts:")
-        display_cols = ["nct_id", "sponsor", "phase", "completion_date", "condition", "therapeutic_area"]
+        display_cols = [
+            "nct_id",
+            "sponsor",
+            "phase",
+            "completion_date",
+            "condition",
+            "therapeutic_area",
+        ]
         print(df[display_cols].head(15).to_string())
 
         print("\nTherapeutic area distribution:")

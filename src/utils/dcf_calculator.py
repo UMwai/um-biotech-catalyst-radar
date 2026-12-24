@@ -49,6 +49,7 @@ class DCFCalculator:
         if self.db is None:
             try:
                 from utils.sqlite_db import get_db
+
                 self.db = get_db()
             except Exception as e:
                 logger.warning(f"Could not initialize database: {e}")
@@ -105,8 +106,8 @@ class DCFCalculator:
             "years_to_peak": YEARS_TO_PEAK,
             "npv_usd": npv,
             "summary": (
-                f"Est. peak sales: ${peak_sales/1e9:.1f}B (analyst consensus). "
-                f"At {prob:.0%} PoS for {phase}, risk-adjusted NPV: ${npv/1e9:.2f}B"
+                f"Est. peak sales: ${peak_sales / 1e9:.1f}B (analyst consensus). "
+                f"At {prob:.0%} PoS for {phase}, risk-adjusted NPV: ${npv / 1e9:.2f}B"
             ),
             "assumptions_exposed": True,
             "editable_assumptions": [
@@ -180,28 +181,22 @@ class DCFCalculator:
             "method": "first_principles",
             "ticker": ticker,
             "indication": indication,
-
             # Epidemiology
             "patient_population": patient_pop,
             "patient_funnel": funnel,
             "addressable_patients": addressable,
-
             # Economics
             "annual_price_usd": annual_price,
             "peak_sales_usd": peak_sales,
-
             # Risk adjustment
             "current_phase": phase,
             "probability_of_success": phase_prob,
             "discount_rate": DEFAULT_DISCOUNT_RATE,
             "years_to_peak": YEARS_TO_PEAK,
-
             # Result
             "npv_usd": base_npv,
-
             # Sensitivity
             "sensitivity": sensitivity,
-
             # Transparency
             "assumptions_exposed": True,
             "editable_assumptions": [
@@ -213,11 +208,10 @@ class DCFCalculator:
                 "probability_of_success",
                 "discount_rate",
             ],
-
             "summary": (
                 f"From {patient_pop:,.0f} patients, {addressable:,.0f} addressable. "
-                f"At ${annual_price:,.0f}/yr, peak sales ${peak_sales/1e9:.1f}B. "
-                f"Risk-adjusted NPV: ${base_npv/1e9:.2f}B ({phase}, {phase_prob:.0%} PoS)"
+                f"At ${annual_price:,.0f}/yr, peak sales ${peak_sales / 1e9:.1f}B. "
+                f"Risk-adjusted NPV: ${base_npv / 1e9:.2f}B ({phase}, {phase_prob:.0%} PoS)"
             ),
         }
 
@@ -273,6 +267,7 @@ class DCFCalculator:
                     conditions = trial.get("conditions", [])
                     if isinstance(conditions, str):
                         import json
+
                         conditions = json.loads(conditions)
 
                     indication_lower = indication.lower()
@@ -457,8 +452,8 @@ class DCFCalculator:
 
         result["summary"] = (
             f"From {result['patient_population']:,.0f} patients, {addressable:,.0f} addressable. "
-            f"At ${result['annual_price_usd']:,.0f}/yr, peak sales ${peak_sales/1e9:.1f}B. "
-            f"Risk-adjusted NPV: ${npv/1e9:.2f}B"
+            f"At ${result['annual_price_usd']:,.0f}/yr, peak sales ${peak_sales / 1e9:.1f}B. "
+            f"Risk-adjusted NPV: ${npv / 1e9:.2f}B"
         )
 
         return result
@@ -486,13 +481,13 @@ if __name__ == "__main__":
     free_result = calc.calculate_dcf("ACAD", "Rett Syndrome", tier="free")
     print("Free Tier DCF:")
     print(f"  Summary: {free_result['summary']}")
-    print(f"  NPV: ${free_result['npv_usd']/1e9:.2f}B")
+    print(f"  NPV: ${free_result['npv_usd'] / 1e9:.2f}B")
     print()
 
     # Paid tier
     paid_result = calc.calculate_dcf("ACAD", "Rett Syndrome", tier="paid")
     print("Paid Tier DCF:")
     print(f"  Summary: {paid_result['summary']}")
-    print(f"  NPV: ${paid_result['npv_usd']/1e9:.2f}B")
+    print(f"  NPV: ${paid_result['npv_usd'] / 1e9:.2f}B")
     print(f"  Patient Population: {paid_result['patient_population']:,.0f}")
     print(f"  Addressable: {paid_result['addressable_patients']:,.0f}")

@@ -67,7 +67,7 @@ def render_proactive_feed(
                         <div style="filter: blur(4px); user-select: none; pointer-events: none;
                                     background: #f8f9fa; padding: 15px; border-radius: 8px;
                                     margin: 10px 0; border-left: 4px solid #6366f1;">
-                            <strong>{insight.get('ticker', 'XXXX')}</strong>: {insight.get('headline', 'Premium insight')}
+                            <strong>{insight.get("ticker", "XXXX")}</strong>: {insight.get("headline", "Premium insight")}
                         </div>
                         """,
                         unsafe_allow_html=True,
@@ -97,23 +97,23 @@ def _render_ai_insight_card(insight: Dict[str, Any], index: int = 0) -> None:
                         background: #f8f9fa; border-radius: 0 8px 8px 0; margin: 10px 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-size: 18px; font-weight: bold; color: #1F2937;">
-                        {insight.get('ticker', 'N/A')}
+                        {insight.get("ticker", "N/A")}
                     </span>
-                    <span style="font-size: 12px; background: {'#D1FAE5' if score >= 75 else '#FEF3C7' if score >= 50 else '#F3F4F6'};
+                    <span style="font-size: 12px; background: {"#D1FAE5" if score >= 75 else "#FEF3C7" if score >= 50 else "#F3F4F6"};
                                  padding: 2px 8px; border-radius: 12px; color: #374151;">
                         {badge} ({score})
                     </span>
                 </div>
                 <p style="margin: 8px 0 4px 0; color: #4B5563; font-size: 14px;">
-                    {insight.get('headline', 'No headline')}
+                    {insight.get("headline", "No headline")}
                 </p>
                 <p style="margin: 4px 0; color: #6B7280; font-size: 13px;">
-                    {insight.get('body', '')[:200]}{'...' if len(insight.get('body', '')) > 200 else ''}
+                    {insight.get("body", "")[:200]}{"..." if len(insight.get("body", "")) > 200 else ""}
                 </p>
                 <div style="margin-top: 8px; font-size: 11px; color: #9CA3AF;">
-                    📅 {insight.get('catalyst_type', 'Catalyst')} in {insight.get('days_until', '?')} days |
-                    💊 {insight.get('indication', 'N/A')[:30]} |
-                    📎 {insight.get('source', 'Internal')}
+                    📅 {insight.get("catalyst_type", "Catalyst")} in {insight.get("days_until", "?")} days |
+                    💊 {insight.get("indication", "N/A")[:30]} |
+                    📎 {insight.get("source", "Internal")}
                 </div>
             </div>
             """,
@@ -125,6 +125,7 @@ def load_ai_insights() -> List[Dict[str, Any]]:
     """Load AI insights from database or generate fresh ones."""
     try:
         from utils.sqlite_db import get_db
+
         db = get_db()
         insights = db.get_active_insights(limit=10)
         if insights:
@@ -135,6 +136,7 @@ def load_ai_insights() -> List[Dict[str, Any]]:
     # Fallback: generate on-the-fly
     try:
         from data.feed_generator import FeedGenerator
+
         generator = FeedGenerator()
         return generator.generate_feed(days_ahead=90, limit=10, use_llm=False)
     except Exception:
@@ -208,6 +210,7 @@ def render_dashboard(
     if user_email and not has_access:
         try:
             from utils.trial_manager import is_trial_active
+
             has_access = is_trial_active(user_email)
         except Exception:
             pass
@@ -231,7 +234,9 @@ def render_dashboard(
         phase3_count = len(df[df["phase"] == "Phase 3"]) if "phase" in df.columns else 0
         st.metric("Phase 3 Trials", phase3_count)
     with col4:
-        avg_score = sum(i.get("conviction_score", 50) for i in insights[:5]) / max(len(insights[:5]), 1)
+        avg_score = sum(i.get("conviction_score", 50) for i in insights[:5]) / max(
+            len(insights[:5]), 1
+        )
         st.metric("Avg Conviction", f"{avg_score:.0f}")
 
     st.divider()
@@ -313,23 +318,23 @@ def _render_insight_cards(df: pd.DataFrame) -> None:
     for idx, row in df.iterrows():
         with st.container(border=True):
             cols = st.columns([1, 4, 1])
-            
+
             # Left: Ticker & Price
             with cols[0]:
                 st.subheader(row.get("ticker", "N/A"))
                 current_price = row.get("current_price")
                 price_str = f"${current_price:.2f}" if pd.notna(current_price) else "N/A"
                 st.markdown(f"**{price_str}**")
-                
+
                 market_cap = row.get("market_cap")
-                mc_str = f"${market_cap/1e9:.1f}B" if pd.notna(market_cap) else "N/A"
+                mc_str = f"${market_cap / 1e9:.1f}B" if pd.notna(market_cap) else "N/A"
                 st.caption(f"MC: {mc_str}")
 
             # Center: Insight & Timeline
             with cols[1]:
                 days = row.get("days_until", 0)
                 phase = row.get("phase", "Unknown")
-                
+
                 # Mock AI Insight (In future, fetch from LLM)
                 condition = row.get("condition", "Unspecified indication")
                 insight = f"**{phase} Analysis**: Upcoming data for {condition}. "
@@ -339,11 +344,11 @@ def _render_insight_cards(df: pd.DataFrame) -> None:
                     insight += "Accumulation zone potential."
                 else:
                     insight += "Monitor for updates."
-                
+
                 st.markdown(insight)
-                
+
                 # Progress Bar
-                progress = max(0.0, min(1.0, 1.0 - (days / 180.0))) # Assume 180 day lookback
+                progress = max(0.0, min(1.0, 1.0 - (days / 180.0)))  # Assume 180 day lookback
                 st.progress(progress, text=f"{days} days until catalyst")
                 st.caption(f"Catalyst: {row.get('completion_date', 'Unknown')}")
 

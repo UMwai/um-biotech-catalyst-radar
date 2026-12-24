@@ -83,7 +83,6 @@ US_PREVALENCE_DATA = {
         "incidence": 100_000,
         "source": "American Cancer Society 2024",
     },
-
     # Neurology
     "alzheimer": {
         "prevalence": 6_700_000,
@@ -105,7 +104,6 @@ US_PREVALENCE_DATA = {
         "incidence": 150_000,
         "source": "Epilepsy Foundation 2024",
     },
-
     # Metabolic
     "type 2 diabetes": {
         "prevalence": 37_300_000,
@@ -127,7 +125,6 @@ US_PREVALENCE_DATA = {
         "incidence": 1_000_000,
         "source": "AASLD Guidelines 2024",
     },
-
     # Immunology/Inflammatory
     "rheumatoid arthritis": {
         "prevalence": 1_500_000,
@@ -159,7 +156,6 @@ US_PREVALENCE_DATA = {
         "incidence": 16_000,
         "source": "Lupus Foundation 2024",
     },
-
     # Cardiovascular
     "heart failure": {
         "prevalence": 6_700_000,
@@ -176,7 +172,6 @@ US_PREVALENCE_DATA = {
         "incidence": None,
         "source": "AHA Heart Disease Statistics 2024",
     },
-
     # Psychiatry
     "major depression": {
         "prevalence": 21_000_000,
@@ -198,7 +193,6 @@ US_PREVALENCE_DATA = {
         "incidence": None,
         "source": "NIMH 2024",
     },
-
     # Rare diseases (examples)
     "huntington's disease": {
         "prevalence": 41_000,
@@ -329,7 +323,10 @@ class EpidemiologyFetcher:
         indication_lower = indication.lower()
 
         # Category detection
-        if any(kw in indication_lower for kw in ["cancer", "carcinoma", "tumor", "lymphoma", "leukemia"]):
+        if any(
+            kw in indication_lower
+            for kw in ["cancer", "carcinoma", "tumor", "lymphoma", "leukemia"]
+        ):
             return {
                 "prevalence": 500_000,
                 "source": "Heuristic estimate (oncology category)",

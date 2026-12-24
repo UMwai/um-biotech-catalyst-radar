@@ -36,6 +36,7 @@ class BacktestPipeline:
         if self.db is None:
             try:
                 from utils.sqlite_db import get_db
+
                 self.db = get_db()
             except Exception as e:
                 logger.warning(f"Could not initialize database: {e}")
@@ -212,12 +213,14 @@ class BacktestPipeline:
             if is_match:
                 matches += 1
 
-            result["comparisons"].append({
-                "field_name": orig_field,
-                "original_value": orig_val,
-                "reextracted_value": reext_val,
-                "is_match": is_match,
-            })
+            result["comparisons"].append(
+                {
+                    "field_name": orig_field,
+                    "original_value": orig_val,
+                    "reextracted_value": reext_val,
+                    "is_match": is_match,
+                }
+            )
 
         result["is_match"] = matches == total if total > 0 else True
         result["match_rate"] = matches / total if total > 0 else 1.0

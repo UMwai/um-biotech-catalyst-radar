@@ -69,6 +69,7 @@ class CatalystChatAgent:
         if self.db is None:
             try:
                 from utils.sqlite_db import get_db
+
                 self.db = get_db()
             except Exception as e:
                 logger.warning(f"Could not initialize database: {e}")
@@ -78,11 +79,49 @@ class CatalystChatAgent:
         """Extract ticker symbol from user query."""
         # Common words to exclude (not actual tickers in biotech context)
         COMMON_WORDS = {
-            "WHAT", "SHOW", "TELL", "FIND", "LIST", "NEXT", "ABOUT", "FROM",
-            "WITH", "HAVE", "DOES", "WILL", "WHEN", "WHERE", "THIS", "THAT",
-            "HELP", "MORE", "INFO", "DATA", "CASH", "DRUG", "PHASE", "TRIAL",
-            "THE", "FOR", "AND", "ARE", "CAN", "HOW", "GET", "ALL", "ANY",
-            "ME", "MY", "YOUR", "YOU", "IT", "IS", "BE", "AS", "AT", "BY",
+            "WHAT",
+            "SHOW",
+            "TELL",
+            "FIND",
+            "LIST",
+            "NEXT",
+            "ABOUT",
+            "FROM",
+            "WITH",
+            "HAVE",
+            "DOES",
+            "WILL",
+            "WHEN",
+            "WHERE",
+            "THIS",
+            "THAT",
+            "HELP",
+            "MORE",
+            "INFO",
+            "DATA",
+            "CASH",
+            "DRUG",
+            "PHASE",
+            "TRIAL",
+            "THE",
+            "FOR",
+            "AND",
+            "ARE",
+            "CAN",
+            "HOW",
+            "GET",
+            "ALL",
+            "ANY",
+            "ME",
+            "MY",
+            "YOUR",
+            "YOU",
+            "IT",
+            "IS",
+            "BE",
+            "AS",
+            "AT",
+            "BY",
         }
 
         # Pattern 1: $TICKER (most reliable)
@@ -117,13 +156,22 @@ class CatalystChatAgent:
     def extract_indication(self, text: str) -> Optional[str]:
         """Extract therapeutic indication from query."""
         indications = [
-            "oncology", "cancer", "tumor",
-            "alzheimer", "neurology", "parkinson",
-            "diabetes", "obesity",
-            "depression", "anxiety",
-            "rare disease", "orphan",
-            "cardiovascular", "heart",
-            "immunology", "autoimmune",
+            "oncology",
+            "cancer",
+            "tumor",
+            "alzheimer",
+            "neurology",
+            "parkinson",
+            "diabetes",
+            "obesity",
+            "depression",
+            "anxiety",
+            "rare disease",
+            "orphan",
+            "cardiovascular",
+            "heart",
+            "immunology",
+            "autoimmune",
         ]
 
         text_lower = text.lower()
@@ -169,6 +217,7 @@ class CatalystChatAgent:
                 if isinstance(conditions, str):
                     try:
                         import json
+
                         conditions = json.loads(conditions)
                     except:
                         conditions = [conditions]
@@ -178,15 +227,17 @@ class CatalystChatAgent:
                     if indication.lower() not in condition_text:
                         continue
 
-                results.append({
-                    "type": "trial",
-                    "ticker": trial_ticker,
-                    "catalyst": f"{trial.get('phase', 'Phase ?')} Readout",
-                    "date": trial.get("primary_completion_date"),
-                    "indication": ", ".join(conditions[:2]) if conditions else "Unspecified",
-                    "source": f"[NCT: {trial.get('nct_id')}]",
-                    "design_score": trial.get("trial_design_score"),
-                })
+                results.append(
+                    {
+                        "type": "trial",
+                        "ticker": trial_ticker,
+                        "catalyst": f"{trial.get('phase', 'Phase ?')} Readout",
+                        "date": trial.get("primary_completion_date"),
+                        "indication": ", ".join(conditions[:2]) if conditions else "Unspecified",
+                        "source": f"[NCT: {trial.get('nct_id')}]",
+                        "design_score": trial.get("trial_design_score"),
+                    }
+                )
 
             # Query FDA events
             fda_events = self.db.get_upcoming_fda_events(days_ahead=days_ahead)
@@ -201,15 +252,17 @@ class CatalystChatAgent:
                     if indication.lower() not in event_indication:
                         continue
 
-                results.append({
-                    "type": "fda",
-                    "ticker": event_ticker,
-                    "catalyst": event.get("event_type", "FDA Event"),
-                    "date": event.get("event_date"),
-                    "indication": event.get("indication", ""),
-                    "drug": event.get("drug_name"),
-                    "source": f"[FDA: {event.get('source_url', 'Calendar')}]",
-                })
+                results.append(
+                    {
+                        "type": "fda",
+                        "ticker": event_ticker,
+                        "catalyst": event.get("event_type", "FDA Event"),
+                        "date": event.get("event_date"),
+                        "indication": event.get("indication", ""),
+                        "drug": event.get("drug_name"),
+                        "source": f"[FDA: {event.get('source_url', 'Calendar')}]",
+                    }
+                )
 
         except Exception as e:
             logger.error(f"Database query failed: {e}")
@@ -290,10 +343,12 @@ class CatalystChatAgent:
             if sec_data.get("cash_runway_months"):
                 context_parts.append(f"- Cash Runway: {sec_data['cash_runway_months']:.0f} months")
             if sec_data.get("cash_position"):
-                context_parts.append(f"- Cash Position: ${sec_data['cash_position']/1e6:.1f}M")
+                context_parts.append(f"- Cash Position: ${sec_data['cash_position'] / 1e6:.1f}M")
             context_parts.append(f"Source: {sec_data.get('source', '')}")
 
-        context_data = "\n".join(context_parts) if context_parts else "No specific data found for this query."
+        context_data = (
+            "\n".join(context_parts) if context_parts else "No specific data found for this query."
+        )
 
         # Try LLM if available
         if use_llm and os.getenv("ANTHROPIC_API_KEY"):
@@ -317,7 +372,9 @@ class CatalystChatAgent:
         )
 
         # Use Haiku for simple queries, Sonnet for complex
-        is_complex = any(word in question.lower() for word in ["compare", "analyze", "why", "risk", "valuation"])
+        is_complex = any(
+            word in question.lower() for word in ["compare", "analyze", "why", "risk", "valuation"]
+        )
         model = "claude-sonnet-4-20250514" if is_complex else "claude-3-5-haiku-20241022"
 
         response = client.messages.create(
@@ -376,7 +433,7 @@ class CatalystChatAgent:
         # Cash runway query
         if "cash" in question_lower or "runway" in question_lower:
             if ticker and sec_data:
-                return f"**{ticker} Cash Position** {sec_data.get('source', '')}:\n\n- Runway: {sec_data.get('cash_runway_months', 'Unknown')} months\n- Position: ${(sec_data.get('cash_position') or 0)/1e6:.1f}M"
+                return f"**{ticker} Cash Position** {sec_data.get('source', '')}:\n\n- Runway: {sec_data.get('cash_runway_months', 'Unknown')} months\n- Position: ${(sec_data.get('cash_position') or 0) / 1e6:.1f}M"
             return "Please specify a ticker symbol to check cash runway. Example: 'What is ACAD's cash runway?'"
 
         # General response
@@ -419,10 +476,12 @@ All my responses include **source citations** from SEC filings and ClinicalTrial
 
 **Tip**: I remember our conversation! After asking about a ticker, you can ask "What about their cash runway?" and I'll know which company you mean."""
 
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": welcome,
-        })
+        st.session_state.messages.append(
+            {
+                "role": "assistant",
+                "content": welcome,
+            }
+        )
 
     # Display chat messages
     for message in st.session_state.messages:

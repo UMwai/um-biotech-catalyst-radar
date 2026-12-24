@@ -13,6 +13,7 @@ from data.ticker_mapper import TickerMapper
 
 logger = logging.getLogger(__name__)
 
+
 class CatalystAggregator:
     """Aggregates catalyst data from ClinicalTrials.gov and FDA sources."""
 
@@ -45,7 +46,9 @@ class CatalystAggregator:
                 fda_df["phase"] = "Regulatory"
                 # Build description from available columns
                 event_type = fda_df.get("event_type", pd.Series(["PDUFA"] * len(fda_df)))
-                drug_name = fda_df.get("drug", fda_df.get("drug_name", pd.Series([""] * len(fda_df))))
+                drug_name = fda_df.get(
+                    "drug", fda_df.get("drug_name", pd.Series([""] * len(fda_df)))
+                )
                 fda_df["description"] = drug_name.astype(str) + " (" + event_type.astype(str) + ")"
                 fda_df["catalyst_type"] = fda_df.get("event_type", "PDUFA")
                 fda_df["catalyst_date"] = fda_df.get("event_date")
@@ -55,8 +58,17 @@ class CatalystAggregator:
 
         # 3. Merge
         # Define common schema
-        common_columns = ["ticker", "catalyst_date", "catalyst_type", "description", "source", "nct_id", "status", "phase"]
-        
+        common_columns = [
+            "ticker",
+            "catalyst_date",
+            "catalyst_type",
+            "description",
+            "source",
+            "nct_id",
+            "status",
+            "phase",
+        ]
+
         # Standardize CT DF
         if not ct_df.empty:
             # fill missing
@@ -77,13 +89,14 @@ class CatalystAggregator:
             fda_final = pd.DataFrame(columns=common_columns)
 
         combined = pd.concat([ct_final, fda_final], ignore_index=True)
-        
+
         # Sort
         if not combined.empty:
             combined["catalyst_date"] = pd.to_datetime(combined["catalyst_date"], errors="coerce")
             combined = combined.sort_values("catalyst_date").reset_index(drop=True)
 
         return combined
+
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
