@@ -37,7 +37,9 @@ def render_alert_badge(user_id: int) -> None:
         count = len(unread_alerts)
         severity_emoji = _get_severity_emoji(unread_alerts)
 
-        with st.expander(f"{severity_emoji} {count} Alert{'s' if count != 1 else ''}", expanded=False):
+        with st.expander(
+            f"{severity_emoji} {count} Alert{'s' if count != 1 else ''}", expanded=False
+        ):
             for alert in unread_alerts:
                 _render_alert_card(alert, agent)
 
@@ -199,7 +201,9 @@ def render_watchlist_manager(user_id: int) -> None:
                     st.markdown(f"**{symbol}**")
 
                 with col2:
-                    st.markdown(f"<span style='color: #888;'>{notes}</span>", unsafe_allow_html=True)
+                    st.markdown(
+                        f"<span style='color: #888;'>{notes}</span>", unsafe_allow_html=True
+                    )
 
                 with col3:
                     if st.button("Remove", key=f"remove_{symbol}_{i}"):
@@ -216,7 +220,9 @@ def render_watchlist_manager(user_id: int) -> None:
             new_ticker = st.text_input("Ticker", placeholder="ACAD", key="new_ticker")
 
         with col2:
-            new_notes = st.text_input("Notes (optional)", placeholder="Phase 3 readout", key="new_notes")
+            new_notes = st.text_input(
+                "Notes (optional)", placeholder="Phase 3 readout", key="new_notes"
+            )
 
         with col3:
             st.markdown("")  # Spacing

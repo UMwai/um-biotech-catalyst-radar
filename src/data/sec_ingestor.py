@@ -280,10 +280,12 @@ class SECIngestor:
         pdufa_pattern = r"PDUFA.*?(?:date|action).*?(\w+\s*\d{1,2}?,?\s*\d{4})"
         match = re.search(pdufa_pattern, clean_text, re.IGNORECASE)
         if match:
-            result["key_dates"].append({
-                "event": "PDUFA",
-                "date_text": match.group(1),
-            })
+            result["key_dates"].append(
+                {
+                    "event": "PDUFA",
+                    "date_text": match.group(1),
+                }
+            )
 
         return result
 

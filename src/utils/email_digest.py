@@ -273,9 +273,7 @@ class EmailDigest:
                     ticker=update.get("ticker", "N/A"),
                     update=update.get("update", "No update"),
                 )
-            watchlist_section = WATCHLIST_SECTION_TEMPLATE.format(
-                watchlist_items=watchlist_items
-            )
+            watchlist_section = WATCHLIST_SECTION_TEMPLATE.format(watchlist_items=watchlist_items)
 
         # Render full email
         today = datetime.now().strftime("%B %d, %Y")
@@ -283,11 +281,13 @@ class EmailDigest:
 
         # Generate unsubscribe URL (would be tokenized in production)
         import hashlib
+
         unsub_token = hashlib.md5(user_email.encode()).hexdigest()[:16]
 
         html = EMAIL_TEMPLATE.format(
             date=today,
-            insights_html=insights_html or "<p>No new opportunities today. Check back tomorrow!</p>",
+            insights_html=insights_html
+            or "<p>No new opportunities today. Check back tomorrow!</p>",
             watchlist_section=watchlist_section,
             dashboard_url=self.dashboard_url,
             unsubscribe_url=f"{self.dashboard_url}/unsubscribe?token={unsub_token}",
@@ -321,9 +321,7 @@ class EmailDigest:
             logger.error(f"Unknown email provider: {self.provider}")
             return False
 
-    def _send_via_resend(
-        self, to_email: str, subject: str, html_content: str
-    ) -> bool:
+    def _send_via_resend(self, to_email: str, subject: str, html_content: str) -> bool:
         """Send email via Resend API."""
         if not self.resend_api_key:
             logger.warning("RESEND_API_KEY not set, skipping email send")
@@ -331,6 +329,7 @@ class EmailDigest:
 
         try:
             import resend
+
             resend.api_key = self.resend_api_key
 
             params = {
@@ -351,9 +350,7 @@ class EmailDigest:
             logger.error(f"Resend send failed: {e}")
             return False
 
-    def _send_via_sendgrid(
-        self, to_email: str, subject: str, html_content: str
-    ) -> bool:
+    def _send_via_sendgrid(self, to_email: str, subject: str, html_content: str) -> bool:
         """Send email via SendGrid API."""
         if not self.sendgrid_api_key:
             logger.warning("SENDGRID_API_KEY not set, skipping email send")
@@ -430,6 +427,7 @@ def run_daily_digest_job(db=None) -> Dict[str, int]:
 
     if db is None:
         from utils.sqlite_db import get_db
+
         db = get_db()
 
     # Generate today's insights
@@ -482,7 +480,11 @@ def run_daily_digest_job(db=None) -> Dict[str, int]:
             if success:
                 # Log to database
                 try:
-                    user_id = db.get_user_by_email(email).get("id") if db.get_user_by_email(email) else None
+                    user_id = (
+                        db.get_user_by_email(email).get("id")
+                        if db.get_user_by_email(email)
+                        else None
+                    )
                     if user_id:
                         db.log_email_digest(
                             user_id=user_id,

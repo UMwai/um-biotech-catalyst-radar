@@ -95,6 +95,7 @@ class WatchlistAgent:
         if self.db is None:
             try:
                 from utils.sqlite_db import get_db
+
                 self.db = get_db()
             except Exception as e:
                 logger.warning(f"Could not initialize database: {e}")
@@ -187,14 +188,16 @@ class WatchlistAgent:
                             days=days_until,
                         )
 
-                        alerts.append(Alert(
-                            user_id=user_id,
-                            ticker=ticker,
-                            alert_type="date_window",
-                            trigger_event=message,
-                            catalyst_id=catalyst.get("id"),
-                            severity=severity,
-                        ))
+                        alerts.append(
+                            Alert(
+                                user_id=user_id,
+                                ticker=ticker,
+                                alert_type="date_window",
+                                trigger_event=message,
+                                catalyst_id=catalyst.get("id"),
+                                severity=severity,
+                            )
+                        )
                         break  # Only alert for the most urgent threshold
 
         except Exception as e:
@@ -225,20 +228,20 @@ class WatchlistAgent:
                     # Check cash runway
                     cash_runway = filing.get("cash_runway_months")
                     if cash_runway is not None and cash_runway < 6:
-                        if not self._alert_already_sent(
-                            user_id, ticker, "red_flag", "cash_runway"
-                        ):
+                        if not self._alert_already_sent(user_id, ticker, "red_flag", "cash_runway"):
                             message = ALERT_TRIGGERS["red_flag"]["message_template"].format(
                                 ticker=ticker,
                                 condition=f"Cash runway only {cash_runway:.0f} months",
                             )
-                            alerts.append(Alert(
-                                user_id=user_id,
-                                ticker=ticker,
-                                alert_type="red_flag",
-                                trigger_event=message,
-                                severity="critical",
-                            ))
+                            alerts.append(
+                                Alert(
+                                    user_id=user_id,
+                                    ticker=ticker,
+                                    alert_type="red_flag",
+                                    trigger_event=message,
+                                    severity="critical",
+                                )
+                            )
                     break
 
         except Exception as e:

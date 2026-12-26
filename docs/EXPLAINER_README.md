@@ -22,7 +22,7 @@ catalyst = {
 }
 
 # Get explanation
-explanation = agent.explain_trial(catalyst, "historical_success_rate")
+explanation = agent.explain_trial(catalyst, "why_completion_important")
 print(explanation)
 ```
 
@@ -31,11 +31,9 @@ print(explanation)
 | Question Type | Description | Example Use Case |
 |--------------|-------------|------------------|
 | `what_does_trial_test` | Explains trial purpose and phase | New users learning about a trial |
-| `why_completion_important` | Explains catalyst timing patterns | Understanding why dates matter |
-| `historical_success_rate` | Shows phase success statistics | Risk assessment |
-| `market_cap_impact` | Explains volatility by company size | Position sizing decisions |
+| `why_completion_important` | Explains what the completion date means | Understanding why dates matter |
+| `market_cap_impact` | Explains how company size relates to risk | Risk assessment |
 | `enrollment_significance` | Explains patient count implications | Trial quality evaluation |
-| `catalyst_timeline` | Shows optimal entry timing | Entry/exit strategy planning |
 
 ## UI Integration
 
@@ -94,114 +92,11 @@ The explainer expects a dictionary with the following keys:
 }
 ```
 
-## Example Responses
+## No Unsourced Statistics
 
-### Success Rate Question
-
-**Input:**
-```python
-catalyst = {
-    "ticker": "BGNE",
-    "phase": "Phase 3",
-    "condition": "Metastatic Melanoma",
-    "market_cap": 15_000_000_000,
-}
-
-explanation = agent.explain_trial(catalyst, "historical_success_rate")
-```
-
-**Output:**
-> Based on historical industry data, **50%** of oncology Phase 3 trials achieve their primary endpoints and lead to FDA approval. This is significantly higher than Phase 2 success rates, making Phase 3 readouts more predictable but still risky.
->
-> **Why this matters:** The 50% historical success rate provides a baseline probability for your risk assessment. However, individual trials can vary significantly based on mechanism of action, endpoint selection, patient population, and competitive landscape...
->
-> *Data source: BIO Clinical Development Success Rates 2006-2015*
->
-> **Disclaimer:** This is educational information only, not financial advice...
-
-### Entry Timing Question
-
-**Input:**
-```python
-catalyst = {
-    "ticker": "TEST",
-    "completion_date": date(2025, 3, 15),
-    "market_cap": 1_200_000_000,  # $1.2B
-}
-
-explanation = agent.explain_trial(catalyst, "catalyst_timeline")
-```
-
-**Output:**
-> Based on historical run-up patterns, the **optimal entry window** for TEST is approximately **60 days before** the catalyst date, which would be around **January 14, 2025**.
->
-> **Historical pattern analysis:**
-> - Expected run-up from optimal entry: **+28%**
-> - Risk level: **High**
-> - Current days until catalyst: **60 days**
-> - Estimated remaining run-up potential: **+28%**
->
-> *Rationale:* Small caps have higher volatility but larger run-up potential
->
-> **Trading strategy considerations:**
-> 1. **If entering now (60 days out):** You're in the sweet spot
-> 2. **Stop-loss:** Consider 15-25% below entry for risk management
-> 3. **Position sizing:** Use 2-5% of portfolio max for binary catalyst plays...
-
-## Historical Data
-
-The explainer uses hardcoded industry statistics (Phase 1). These will be replaced with real historical data in Phase 2.
-
-### Phase Success Rates
-
-```python
-from utils.historical_data import get_success_rate
-
-# Get Phase 3 success rate for oncology
-rate = get_success_rate("oncology", "Phase 3")
-print(f"Success rate: {rate}")  # 0.50 (50%)
-```
-
-**Available therapeutic areas:**
-- `oncology` - Cancer trials
-- `rare_disease` - Orphan/rare diseases
-- `neurology` - Neurological conditions
-- `cardiovascular` - Heart/cardiovascular
-- `immunology` - Autoimmune diseases
-- `infectious_disease` - Viral/bacterial infections
-- `default` - All other areas
-
-### Run-Up Patterns
-
-```python
-from utils.historical_data import get_run_up_estimate
-
-# Estimate run-up for $1.5B company, 60 days before catalyst
-market_cap = 1_500_000_000
-days_until = 60
-estimate = get_run_up_estimate(market_cap, days_until)
-print(f"Expected run-up: {estimate * 100}%")  # 28%
-```
-
-**Market cap tiers:**
-- **Small cap (<$2B):** Higher volatility, larger run-ups (30-100%)
-- **Mid cap ($2-5B):** Moderate volatility, moderate run-ups (15-40%)
-
-### Optimal Entry Timing
-
-```python
-from utils.historical_data import get_optimal_entry_window
-
-completion_date = date(2025, 3, 15)
-market_cap = 1_000_000_000  # $1B
-
-window = get_optimal_entry_window(completion_date, market_cap)
-
-print(f"Optimal entry: {window['optimal_entry_date']}")
-print(f"Days before: {window['optimal_days_before']}")
-print(f"Expected run-up: {window['expected_run_up'] * 100}%")
-print(f"Risk level: {window['risk_level']}")
-```
+The explainer does not quote success rates, expected price moves, typical trial
+sizes or entry timing. Earlier versions did, but the figures had not been checked
+against a source. Add a figure only with a verified citation.
 
 ## Testing
 
@@ -212,9 +107,8 @@ pytest tests/test_explainer_agent.py -v
 ```
 
 **Test coverage:**
-- ✅ All 6 question types
+- ✅ All 4 question types
 - ✅ Edge cases (missing data, invalid dates)
-- ✅ Historical data calculations
 - ✅ Explanation quality (length, formatting)
 - ✅ Disclaimer presence
 
@@ -233,44 +127,10 @@ class ExplainerAgent:
 
         Args:
             catalyst: Trial and stock data
-            question_type: One of the 6 available question types
+            question_type: One of the 4 available question types
 
         Returns:
             Formatted explanation with disclaimer
-        """
-
-    def get_historical_context(
-        self,
-        therapeutic_area: str,
-        phase: str
-    ) -> Dict[str, Any]:
-        """Get historical statistics for area and phase.
-
-        Returns:
-            {
-                "therapeutic_area": str,
-                "phase": str,
-                "success_rate": float,
-                "success_rate_formatted": str,
-                "all_stats": {...}
-            }
-        """
-
-    def calculate_run_up_window(
-        self,
-        completion_date: date,
-        market_cap: float
-    ) -> Dict[str, Any]:
-        """Calculate optimal entry timing.
-
-        Returns:
-            {
-                "optimal_entry_date": date,
-                "optimal_days_before": int,
-                "expected_run_up": float,
-                "risk_level": str,
-                "rationale": str
-            }
         """
 
     def find_similar_catalysts(
@@ -324,10 +184,7 @@ def show_catalyst_detail(
 ## Features by Tier
 
 ### Starter Tier (Included)
-✅ 6 pre-written question types
-✅ Historical success rate data
-✅ Run-up pattern analysis
-✅ Optimal entry timing
+✅ 4 pre-written question types
 ✅ Therapeutic area classification
 ✅ Basic action buttons (Watchlist, Alerts)
 
@@ -341,15 +198,13 @@ def show_catalyst_detail(
 
 ## Data Sources
 
-- **Phase Success Rates:** BIO Clinical Development Success Rates 2006-2015
-- **Run-Up Patterns:** Proprietary analysis of small-cap biotech price movements
-- **Therapeutic Classification:** Industry-standard keyword mapping
+- **Trial data:** the catalyst's own ClinicalTrials.gov fields
+- **Therapeutic classification:** keyword mapping in `src/utils/therapeutic_areas.py`
 
 ## Compliance
 
 ✅ **Educational only** - All responses include disclaimer
 ✅ **No financial advice** - Clear positioning as learning tool
-✅ **Source citations** - Historical data sources are cited
 ✅ **Privacy friendly** - No user data sent to external services
 ✅ **Offline capable** - No API dependencies
 
@@ -357,8 +212,7 @@ def show_catalyst_detail(
 
 ### Phase 1 (Current) ✅
 - Rule-based explanations
-- 6 question types
-- Historical statistics
+- 4 question types
 - Streamlit UI components
 
 ### Phase 2 (Q1 2025)

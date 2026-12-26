@@ -60,9 +60,9 @@ class FeedGenerator:
     # Scoring weights
     WEIGHTS = {
         "days_to_catalyst": 0.30,  # Closer = higher score
-        "cash_runway": 0.20,       # More runway = higher score
-        "trial_quality": 0.25,     # Higher design score = higher score
-        "materiality": 0.25,       # Higher signal strength = higher score
+        "cash_runway": 0.20,  # More runway = higher score
+        "trial_quality": 0.25,  # Higher design score = higher score
+        "materiality": 0.25,  # Higher signal strength = higher score
     }
 
     def __init__(self, db=None):
@@ -77,6 +77,7 @@ class FeedGenerator:
         """Lazy load database connection."""
         if self.db is None:
             from utils.sqlite_db import get_db
+
             self.db = get_db()
         return self.db
 
@@ -223,9 +224,7 @@ class FeedGenerator:
 
         return insights[:limit]
 
-    def _aggregate_catalysts(
-        self, db, days_ahead: int
-    ) -> List[Dict[str, Any]]:
+    def _aggregate_catalysts(self, db, days_ahead: int) -> List[Dict[str, Any]]:
         """Aggregate catalysts from all sources."""
         catalysts = []
         today = datetime.now().date()
@@ -240,18 +239,20 @@ class FeedGenerator:
                         event_date = datetime.strptime(event_date, "%Y-%m-%d").date()
                     days_until = (event_date - today).days
 
-                    catalysts.append({
-                        "ticker": event.get("ticker"),
-                        "company_name": event.get("company_name"),
-                        "catalyst_type": event.get("event_type", "FDA"),
-                        "catalyst_date": event_date,
-                        "days_until": days_until,
-                        "indication": event.get("indication"),
-                        "drug_name": event.get("drug_name"),
-                        "source": "FDA",
-                        "source_reference": event.get("source_url"),
-                        "market_cap_usd": event.get("market_cap_usd"),
-                    })
+                    catalysts.append(
+                        {
+                            "ticker": event.get("ticker"),
+                            "company_name": event.get("company_name"),
+                            "catalyst_type": event.get("event_type", "FDA"),
+                            "catalyst_date": event_date,
+                            "days_until": days_until,
+                            "indication": event.get("indication"),
+                            "drug_name": event.get("drug_name"),
+                            "source": "FDA",
+                            "source_reference": event.get("source_url"),
+                            "market_cap_usd": event.get("market_cap_usd"),
+                        }
+                    )
         except Exception as e:
             logger.error(f"Failed to get FDA events: {e}")
 
@@ -266,19 +267,23 @@ class FeedGenerator:
                     days_until = (completion_date - today).days
 
                     phase = trial.get("phase", "Phase 2")
-                    catalysts.append({
-                        "ticker": trial.get("ticker") or trial.get("sponsor_ticker"),
-                        "company_name": trial.get("company_name") or trial.get("sponsor_name"),
-                        "catalyst_type": f"{phase} Readout",
-                        "catalyst_date": completion_date,
-                        "days_until": days_until,
-                        "indication": ", ".join(trial.get("conditions", [])[:2]) if trial.get("conditions") else "",
-                        "drug_name": trial.get("title", "")[:50],
-                        "source": "ClinicalTrials.gov",
-                        "source_reference": f"NCT: {trial.get('nct_id')}",
-                        "design_score": trial.get("trial_design_score"),
-                        "market_cap_usd": trial.get("market_cap_usd"),
-                    })
+                    catalysts.append(
+                        {
+                            "ticker": trial.get("ticker") or trial.get("sponsor_ticker"),
+                            "company_name": trial.get("company_name") or trial.get("sponsor_name"),
+                            "catalyst_type": f"{phase} Readout",
+                            "catalyst_date": completion_date,
+                            "days_until": days_until,
+                            "indication": ", ".join(trial.get("conditions", [])[:2])
+                            if trial.get("conditions")
+                            else "",
+                            "drug_name": trial.get("title", "")[:50],
+                            "source": "ClinicalTrials.gov",
+                            "source_reference": f"NCT: {trial.get('nct_id')}",
+                            "design_score": trial.get("trial_design_score"),
+                            "market_cap_usd": trial.get("market_cap_usd"),
+                        }
+                    )
         except Exception as e:
             logger.error(f"Failed to get clinical trials: {e}")
 
@@ -292,18 +297,20 @@ class FeedGenerator:
                         catalyst_date = datetime.strptime(catalyst_date, "%Y-%m-%d").date()
                     days_until = (catalyst_date - today).days
 
-                    catalysts.append({
-                        "ticker": cat.get("ticker"),
-                        "company_name": cat.get("company_name"),
-                        "catalyst_type": cat.get("catalyst_type"),
-                        "catalyst_date": catalyst_date,
-                        "days_until": days_until,
-                        "indication": cat.get("indication"),
-                        "drug_name": cat.get("drug_name"),
-                        "source": cat.get("source"),
-                        "source_reference": cat.get("source_reference"),
-                        "market_cap_usd": cat.get("market_cap_usd"),
-                    })
+                    catalysts.append(
+                        {
+                            "ticker": cat.get("ticker"),
+                            "company_name": cat.get("company_name"),
+                            "catalyst_type": cat.get("catalyst_type"),
+                            "catalyst_date": catalyst_date,
+                            "days_until": days_until,
+                            "indication": cat.get("indication"),
+                            "drug_name": cat.get("drug_name"),
+                            "source": cat.get("source"),
+                            "source_reference": cat.get("source_reference"),
+                            "market_cap_usd": cat.get("market_cap_usd"),
+                        }
+                    )
         except Exception as e:
             logger.error(f"Failed to get unified catalysts: {e}")
 
@@ -363,10 +370,15 @@ class FeedGenerator:
 
         try:
             import anthropic
+
             client = anthropic.Anthropic(api_key=api_key)
 
-            market_cap_str = f"{catalyst.get('market_cap_usd', 0) / 1e9:.2f}" if catalyst.get('market_cap_usd') else "Unknown"
-            runway_str = str(catalyst.get('cash_runway_months', 'Unknown'))
+            market_cap_str = (
+                f"{catalyst.get('market_cap_usd', 0) / 1e9:.2f}"
+                if catalyst.get("market_cap_usd")
+                else "Unknown"
+            )
+            runway_str = str(catalyst.get("cash_runway_months", "Unknown"))
 
             prompt = INSIGHT_GENERATION_PROMPT.format(
                 ticker=catalyst.get("ticker", "N/A"),
@@ -388,6 +400,7 @@ class FeedGenerator:
             )
 
             import re
+
             response_text = response.content[0].text
             json_match = re.search(r"\{[\s\S]*\}", response_text)
             if json_match:
@@ -395,7 +408,9 @@ class FeedGenerator:
                 return {
                     "headline": result.get("headline", catalyst.get("ticker", "")),
                     "body": result.get("body", ""),
-                    "conviction_score": result.get("conviction_score", catalyst.get("conviction_score")),
+                    "conviction_score": result.get(
+                        "conviction_score", catalyst.get("conviction_score")
+                    ),
                     "key_factors": result.get("key_factors", []),
                     "insight_type": "opportunity",
                     "source_citations": [catalyst.get("source_reference", "")],

@@ -78,6 +78,7 @@ class DualModelVerifier:
         if self.db is None:
             try:
                 from utils.sqlite_db import get_db
+
                 self.db = get_db()
             except Exception as e:
                 logger.warning(f"Could not initialize database: {e}")
@@ -92,6 +93,7 @@ class DualModelVerifier:
         if os.getenv("ANTHROPIC_API_KEY"):
             try:
                 import anthropic
+
                 self.anthropic_client = anthropic.Anthropic()
             except Exception as e:
                 logger.warning(f"Could not init Anthropic client: {e}")
@@ -100,6 +102,7 @@ class DualModelVerifier:
         if os.getenv("GOOGLE_API_KEY"):
             try:
                 import google.generativeai as genai
+
                 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
                 self.gemini_model = genai.GenerativeModel("gemini-1.5-flash")
             except Exception as e:
@@ -251,11 +254,13 @@ class DualModelVerifier:
             secondary_val = secondary[field]
 
             if not self._values_match(primary_val, secondary_val):
-                disagreements.append({
-                    "field": field,
-                    "primary_value": primary_val,
-                    "secondary_value": secondary_val,
-                })
+                disagreements.append(
+                    {
+                        "field": field,
+                        "primary_value": primary_val,
+                        "secondary_value": secondary_val,
+                    }
+                )
 
         # Calculate confidence based on agreement
         total_fields = len(primary)

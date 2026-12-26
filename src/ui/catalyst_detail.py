@@ -9,12 +9,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Dict
 
-import pandas as pd
 import streamlit as st
 
 from .charts import render_price_chart
 from .explainer import render_explainer
-from utils.historical_data import classify_therapeutic_area
+from utils.therapeutic_areas import classify_therapeutic_area
 
 
 def render_catalyst_detail_page(
@@ -317,35 +316,6 @@ def _render_similar_tab(catalyst: Dict[str, Any], user_tier: str) -> None:
             "Similar catalyst database coming soon! This feature will show "
             "historical catalysts with comparable characteristics and their outcomes."
         )
-
-        # Placeholder for future implementation
-        _render_similar_placeholder(catalyst)
-
-
-def _render_similar_placeholder(catalyst: Dict[str, Any]) -> None:
-    """Render placeholder for similar catalysts (Phase 1).
-
-    Args:
-        catalyst: Current catalyst data
-    """
-    # Show what the feature will look like with mock data
-    st.markdown("**Preview of Similar Catalyst Analysis:**")
-
-    # Mock data for demonstration
-    mock_similar = pd.DataFrame(
-        {
-            "Ticker": ["MOCK1", "MOCK2", "MOCK3"],
-            "Phase": [catalyst.get("phase", "Phase 2")] * 3,
-            "Therapeutic Area": ["Oncology", "Oncology", "Rare Disease"],
-            "Outcome": ["Positive (+85%)", "Negative (-42%)", "Positive (+120%)"],
-            "Market Cap": ["$1.2B", "$850M", "$2.1B"],
-            "Similarity Score": ["92%", "88%", "85%"],
-        }
-    )
-
-    st.dataframe(mock_similar, use_container_width=True, hide_index=True)
-
-    st.caption("*Mock data for demonstration. Real historical data coming in Phase 2.*")
 
 
 def _render_key_metrics(catalyst: Dict[str, Any]) -> None:

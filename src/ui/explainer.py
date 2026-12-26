@@ -45,10 +45,8 @@ def render_explainer(catalyst: Dict[str, Any], user_tier: str = "starter") -> No
     categories = {
         "basics": "Trial Basics",
         "timing": "Catalyst Timing",
-        "statistics": "Historical Data",
         "risk": "Risk Assessment",
         "quality": "Trial Quality",
-        "strategy": "Trading Strategy",
     }
 
     for category_key, category_name in categories.items():
@@ -120,10 +118,8 @@ def _render_explanation_card(
     # Display explanation
     st.markdown(explanation)
 
-    # Data citation
-    therapeutic_area = catalyst.get("therapeutic_area", "general")
-    phase = catalyst.get("phase", "Unknown")
-    _render_citation(therapeutic_area, phase, question_type)
+    # Source note
+    st.caption("*General educational explanation using this trial's listed data.*")
 
     # Action buttons
     st.divider()
@@ -135,24 +131,6 @@ def _render_explanation_card(
 
     # Suggest related questions
     _render_related_questions(question_type, questions)
-
-
-def _render_citation(therapeutic_area: str, phase: str, question_type: str) -> None:
-    """Render data source citation.
-
-    Args:
-        therapeutic_area: Therapeutic area name
-        phase: Trial phase
-        question_type: Type of question asked
-    """
-    if question_type in ["historical_success_rate", "catalyst_timeline"]:
-        st.caption(
-            f"*Based on historical data from {therapeutic_area.replace('_', ' ')} "
-            f"{phase} trials. Sources: BIO Clinical Development Success Rates 2006-2015, "
-            f"proprietary biotech run-up analysis.*"
-        )
-    else:
-        st.caption("*Analysis based on clinical trial industry standards and historical patterns.*")
 
 
 def _render_action_buttons(catalyst: Dict[str, Any], user_tier: str) -> None:
@@ -216,12 +194,10 @@ def _render_related_questions(current_question: str, all_questions: list) -> Non
     """
     # Define related question mapping
     related_map = {
-        "what_does_trial_test": ["why_completion_important", "historical_success_rate"],
-        "why_completion_important": ["catalyst_timeline", "market_cap_impact"],
-        "historical_success_rate": ["enrollment_significance", "what_does_trial_test"],
-        "market_cap_impact": ["catalyst_timeline", "why_completion_important"],
-        "enrollment_significance": ["historical_success_rate", "what_does_trial_test"],
-        "catalyst_timeline": ["market_cap_impact", "why_completion_important"],
+        "what_does_trial_test": ["why_completion_important", "enrollment_significance"],
+        "why_completion_important": ["what_does_trial_test", "market_cap_impact"],
+        "market_cap_impact": ["why_completion_important", "enrollment_significance"],
+        "enrollment_significance": ["what_does_trial_test", "why_completion_important"],
     }
 
     related_types = related_map.get(current_question, [])

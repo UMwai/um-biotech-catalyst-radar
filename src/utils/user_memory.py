@@ -31,12 +31,14 @@ class SessionMemory:
 
     def add_message(self, role: str, content: str, metadata: Optional[Dict] = None):
         """Add a message to session history."""
-        self.messages.append({
-            "role": role,
-            "content": content,
-            "metadata": metadata or {},
-            "timestamp": datetime.now().isoformat(),
-        })
+        self.messages.append(
+            {
+                "role": role,
+                "content": content,
+                "metadata": metadata or {},
+                "timestamp": datetime.now().isoformat(),
+            }
+        )
 
     def update_context(self, ticker: Optional[str] = None, indication: Optional[str] = None):
         """Update context entities based on latest interaction."""
@@ -50,8 +52,9 @@ class SessionMemory:
         self.context_entities["referenced_catalysts"].append(catalyst)
         # Keep only last 5 referenced catalysts
         if len(self.context_entities["referenced_catalysts"]) > 5:
-            self.context_entities["referenced_catalysts"] = \
-                self.context_entities["referenced_catalysts"][-5:]
+            self.context_entities["referenced_catalysts"] = self.context_entities[
+                "referenced_catalysts"
+            ][-5:]
 
     def get_recent_messages(self, n: int = 10) -> List[Dict[str, str]]:
         """Get last n messages for LLM context."""
@@ -83,6 +86,7 @@ class SessionMemory:
             if old in query_lower:
                 # Case-insensitive replacement
                 import re
+
                 query = re.sub(re.escape(old), new, query, flags=re.IGNORECASE)
                 logger.debug(f"Resolved pronoun '{old}' to '{new}'")
                 break  # Only replace first match to avoid over-replacement
@@ -107,6 +111,7 @@ class UserMemory:
         if self.db is None:
             try:
                 from utils.sqlite_db import get_db
+
                 self.db = get_db()
             except Exception as e:
                 logger.warning(f"Could not initialize database: {e}")
@@ -159,11 +164,13 @@ class UserMemory:
                 return True
 
             # Add new ticker
-            watchlist.setdefault("tickers", []).append({
-                "symbol": ticker.upper(),
-                "added_at": datetime.now().strftime("%Y-%m-%d"),
-                "notes": notes,
-            })
+            watchlist.setdefault("tickers", []).append(
+                {
+                    "symbol": ticker.upper(),
+                    "added_at": datetime.now().strftime("%Y-%m-%d"),
+                    "notes": notes,
+                }
+            )
 
             # Save back to database
             self.db.update_user_watchlist(user_id, json.dumps(watchlist))
@@ -182,8 +189,7 @@ class UserMemory:
         try:
             watchlist = self.get_watchlist(user_id)
             watchlist["tickers"] = [
-                t for t in watchlist.get("tickers", [])
-                if t["symbol"] != ticker.upper()
+                t for t in watchlist.get("tickers", []) if t["symbol"] != ticker.upper()
             ]
 
             self.db.update_user_watchlist(user_id, json.dumps(watchlist))
@@ -317,6 +323,7 @@ class ChatSessionManager:
         if self.db is None:
             try:
                 from utils.sqlite_db import get_db
+
                 self.db = get_db()
             except Exception as e:
                 logger.warning(f"Could not initialize database: {e}")
@@ -340,11 +347,7 @@ class ChatSessionManager:
             return None
 
     def save_message(
-        self,
-        session_id: str,
-        role: str,
-        content: str,
-        metadata: Optional[Dict] = None
+        self, session_id: str, role: str, content: str, metadata: Optional[Dict] = None
     ) -> bool:
         """Save a chat message to the session."""
         if self.db is None:
@@ -355,7 +358,7 @@ class ChatSessionManager:
                 session_id=session_id,
                 role=role,
                 content=content,
-                metadata=json.dumps(metadata) if metadata else None
+                metadata=json.dumps(metadata) if metadata else None,
             )
             return True
         except Exception as e:

@@ -94,10 +94,12 @@ class NLFilterParser:
         response = client.messages.create(
             model="claude-3-5-haiku-20241022",
             max_tokens=500,
-            messages=[{
-                "role": "user",
-                "content": NL_FILTER_PROMPT.format(query=query),
-            }],
+            messages=[
+                {
+                    "role": "user",
+                    "content": NL_FILTER_PROMPT.format(query=query),
+                }
+            ],
         )
 
         response_text = response.content[0].text.strip()
@@ -206,9 +208,7 @@ class NLFilterParser:
             indication_pattern = "|".join(indications)
             if "indication" in result.columns:
                 result = result[
-                    result["indication"].str.contains(
-                        indication_pattern, case=False, na=False
-                    )
+                    result["indication"].str.contains(indication_pattern, case=False, na=False)
                 ]
 
         # Filter by market cap
@@ -231,41 +231,34 @@ class NLFilterParser:
             min_days, max_days = filters["catalyst_window_days"]
             if "days_until" in result.columns:
                 result = result[
-                    (result["days_until"] >= min_days) &
-                    (result["days_until"] <= max_days)
+                    (result["days_until"] >= min_days) & (result["days_until"] <= max_days)
                 ]
             elif "catalyst_date" in result.columns:
                 from datetime import datetime
+
                 today = datetime.now().date()
                 result["_days_until"] = pd.to_datetime(result["catalyst_date"]).dt.date.apply(
                     lambda d: (d - today).days if pd.notna(d) else None
                 )
                 result = result[
-                    (result["_days_until"] >= min_days) &
-                    (result["_days_until"] <= max_days)
+                    (result["_days_until"] >= min_days) & (result["_days_until"] <= max_days)
                 ]
                 result = result.drop(columns=["_days_until"])
 
         # Filter by cash runway
         if filters.get("cash_runway_min_months") and "cash_runway_months" in result.columns:
-            result = result[
-                result["cash_runway_months"] >= filters["cash_runway_min_months"]
-            ]
+            result = result[result["cash_runway_months"] >= filters["cash_runway_min_months"]]
 
         # Filter by trial quality
         if filters.get("trial_quality_min") and "trial_design_score" in result.columns:
-            result = result[
-                result["trial_design_score"] >= filters["trial_quality_min"]
-            ]
+            result = result[result["trial_design_score"] >= filters["trial_quality_min"]]
 
         # Filter by event types
         if filters.get("event_types"):
             event_types = filters["event_types"]
             if "catalyst_type" in result.columns:
                 pattern = "|".join(event_types)
-                result = result[
-                    result["catalyst_type"].str.contains(pattern, case=False, na=False)
-                ]
+                result = result[result["catalyst_type"].str.contains(pattern, case=False, na=False)]
 
         return result
 
@@ -286,9 +279,9 @@ class NLFilterParser:
         if filters.get("market_cap_max_usd"):
             cap = filters["market_cap_max_usd"]
             if cap >= 1e9:
-                parts.append(f"Market Cap: <${cap/1e9:.1f}B")
+                parts.append(f"Market Cap: <${cap / 1e9:.1f}B")
             else:
-                parts.append(f"Market Cap: <${cap/1e6:.0f}M")
+                parts.append(f"Market Cap: <${cap / 1e6:.0f}M")
 
         if filters.get("phase_filter"):
             parts.append(f"Phase: {', '.join(filters['phase_filter'])}")

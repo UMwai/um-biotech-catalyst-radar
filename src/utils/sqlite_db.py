@@ -84,7 +84,9 @@ class SQLiteDB:
         if self._init_done:
             return
 
-        migration_path = Path(__file__).parent.parent.parent / "migrations" / "004_phase2_sqlite_schema.sql"
+        migration_path = (
+            Path(__file__).parent.parent.parent / "migrations" / "004_phase2_sqlite_schema.sql"
+        )
 
         if not migration_path.exists():
             logger.error(f"Migration file not found: {migration_path}")
@@ -175,7 +177,15 @@ class SQLiteDB:
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (company_id, event_type, event_date_str, drug_name, indication, source_url, raw_text),
+                (
+                    company_id,
+                    event_type,
+                    event_date_str,
+                    drug_name,
+                    indication,
+                    source_url,
+                    raw_text,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -231,9 +241,19 @@ class SQLiteDB:
                     extracted_at = CURRENT_TIMESTAMP
                 RETURNING id
                 """,
-                (company_id, filing_type, filing_date, accession_number, file_path,
-                 cash_runway_months, monthly_burn_rate_usd, cash_position_usd,
-                 extraction_model, extraction_confidence, raw_text),
+                (
+                    company_id,
+                    filing_type,
+                    filing_date,
+                    accession_number,
+                    file_path,
+                    cash_runway_months,
+                    monthly_burn_rate_usd,
+                    cash_position_usd,
+                    extraction_model,
+                    extraction_confidence,
+                    raw_text,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -311,10 +331,24 @@ class SQLiteDB:
                     updated_at = CURRENT_TIMESTAMP
                 RETURNING id
                 """,
-                (nct_id, title, phase, status, json.dumps(conditions), json.dumps(interventions),
-                 primary_date_str, study_date_str, enrollment_count,
-                 sponsor_name, sponsor_ticker, ticker_confidence,
-                 trial_design_score, trial_design_notes, design_scoring_model, company_id),
+                (
+                    nct_id,
+                    title,
+                    phase,
+                    status,
+                    json.dumps(conditions),
+                    json.dumps(interventions),
+                    primary_date_str,
+                    study_date_str,
+                    enrollment_count,
+                    sponsor_name,
+                    sponsor_ticker,
+                    ticker_confidence,
+                    trial_design_score,
+                    trial_design_notes,
+                    design_scoring_model,
+                    company_id,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -380,9 +414,19 @@ class SQLiteDB:
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (company_id, catalyst_type, catalyst_date, catalyst_date_precision,
-                 indication, drug_name, trial_phase, trial_nct_id, source,
-                 source_reference, confidence_score),
+                (
+                    company_id,
+                    catalyst_type,
+                    catalyst_date,
+                    catalyst_date_precision,
+                    indication,
+                    drug_name,
+                    trial_phase,
+                    trial_nct_id,
+                    source,
+                    source_reference,
+                    confidence_score,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -446,28 +490,32 @@ class SQLiteDB:
                 if isinstance(conditions, str):
                     try:
                         import json
+
                         conditions = json.loads(conditions)
                     except:
                         conditions = [conditions]
                 indication = conditions[0] if conditions else None
 
-                conn.execute("""
+                conn.execute(
+                    """
                     INSERT INTO catalysts_v2
                     (company_id, catalyst_type, catalyst_date, catalyst_date_precision,
                      indication, trial_phase, trial_nct_id, source, source_reference, confidence_score)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    company_id,
-                    catalyst_type,
-                    trial.get("primary_completion_date"),
-                    "exact",
-                    indication,
-                    trial.get("phase"),
-                    trial.get("nct_id"),
-                    "CTgov",
-                    f"[NCT: {trial.get('nct_id')}]",
-                    trial.get("ticker_confidence", 80),
-                ))
+                """,
+                    (
+                        company_id,
+                        catalyst_type,
+                        trial.get("primary_completion_date"),
+                        "exact",
+                        indication,
+                        trial.get("phase"),
+                        trial.get("nct_id"),
+                        "CTgov",
+                        f"[NCT: {trial.get('nct_id')}]",
+                        trial.get("ticker_confidence", 80),
+                    ),
+                )
                 count += 1
 
             # 2. Add FDA events
@@ -480,22 +528,25 @@ class SQLiteDB:
 
             for event in fda_events:
                 event = dict(event)
-                conn.execute("""
+                conn.execute(
+                    """
                     INSERT INTO catalysts_v2
                     (company_id, catalyst_type, catalyst_date, catalyst_date_precision,
                      indication, drug_name, source, source_reference, confidence_score)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    event.get("company_id"),
-                    event.get("event_type", "FDA_Event"),
-                    event.get("event_date"),
-                    "exact",
-                    event.get("indication"),
-                    event.get("drug_name"),
-                    "FDA",
-                    event.get("source_url") or f"[FDA: {event.get('event_type')}]",
-                    95,  # High confidence for FDA events
-                ))
+                """,
+                    (
+                        event.get("company_id"),
+                        event.get("event_type", "FDA_Event"),
+                        event.get("event_date"),
+                        "exact",
+                        event.get("indication"),
+                        event.get("drug_name"),
+                        "FDA",
+                        event.get("source_url") or f"[FDA: {event.get('event_type')}]",
+                        95,  # High confidence for FDA events
+                    ),
+                )
                 count += 1
 
             conn.commit()
@@ -530,10 +581,18 @@ class SQLiteDB:
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (company_id, catalyst_id, insight_type, headline, body,
-                 conviction_score, json.dumps(factors) if factors else None,
-                 json.dumps(source_citations) if source_citations else None,
-                 generated_by, expires_at),
+                (
+                    company_id,
+                    catalyst_id,
+                    insight_type,
+                    headline,
+                    body,
+                    conviction_score,
+                    json.dumps(factors) if factors else None,
+                    json.dumps(source_citations) if source_citations else None,
+                    generated_by,
+                    expires_at,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -604,9 +663,13 @@ class SQLiteDB:
                     last_login_at = CURRENT_TIMESTAMP
                 RETURNING id
                 """,
-                (email, subscription_status, subscription_tier,
-                 json.dumps(watchlist) if watchlist else None,
-                 json.dumps(preferences) if preferences else None),
+                (
+                    email,
+                    subscription_status,
+                    subscription_tier,
+                    json.dumps(watchlist) if watchlist else None,
+                    json.dumps(preferences) if preferences else None,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -631,9 +694,7 @@ class SQLiteDB:
     # EMAIL DIGESTS
     # =========================================================================
 
-    def log_email_digest(
-        self, user_id: int, insight_ids: List[int], status: str = "sent"
-    ) -> int:
+    def log_email_digest(self, user_id: int, insight_ids: List[int], status: str = "sent") -> int:
         """Log a sent email digest."""
         with self.get_connection() as conn:
             cursor = conn.execute(
@@ -666,14 +727,11 @@ class SQLiteDB:
                 VALUES (?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (session_id, user_id, role, content,
-                 json.dumps(metadata) if metadata else None),
+                (session_id, user_id, role, content, json.dumps(metadata) if metadata else None),
             )
             return cursor.fetchone()[0]
 
-    def get_chat_history(
-        self, session_id: str, limit: int = 50
-    ) -> List[Dict[str, Any]]:
+    def get_chat_history(self, session_id: str, limit: int = 50) -> List[Dict[str, Any]]:
         """Get chat history for a session."""
         with self.get_connection() as conn:
             cursor = conn.execute(
@@ -702,8 +760,13 @@ class SQLiteDB:
         with self.get_connection() as conn:
             stats = {}
             tables = [
-                "companies", "catalysts_v2", "fda_events", "sec_filings",
-                "clinical_trials", "insights", "users_local"
+                "companies",
+                "catalysts_v2",
+                "fda_events",
+                "sec_filings",
+                "clinical_trials",
+                "insights",
+                "users_local",
             ]
             for table in tables:
                 cursor = conn.execute(f"SELECT COUNT(*) FROM {table}")
@@ -970,8 +1033,18 @@ class SQLiteDB:
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (source_type, source_id, field_name, primary_model, primary_value,
-                 secondary_model, secondary_value, is_match, confidence_score, needs_review),
+                (
+                    source_type,
+                    source_id,
+                    field_name,
+                    primary_model,
+                    primary_value,
+                    secondary_model,
+                    secondary_value,
+                    is_match,
+                    confidence_score,
+                    needs_review,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -989,9 +1062,7 @@ class SQLiteDB:
             )
             return [dict(row) for row in cursor.fetchall()]
 
-    def mark_verification_reviewed(
-        self, verification_id: int, reviewed_by: str
-    ) -> bool:
+    def mark_verification_reviewed(self, verification_id: int, reviewed_by: str) -> bool:
         """Mark a verification as reviewed."""
         with self.get_connection() as conn:
             conn.execute(
@@ -1027,8 +1098,14 @@ class SQLiteDB:
                 VALUES (?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (sample_size, overall_accuracy, sec_accuracy, trial_accuracy,
-                 fda_accuracy, alert_sent),
+                (
+                    sample_size,
+                    overall_accuracy,
+                    sec_accuracy,
+                    trial_accuracy,
+                    fda_accuracy,
+                    alert_sent,
+                ),
             )
             return cursor.fetchone()[0]
 
@@ -1052,8 +1129,15 @@ class SQLiteDB:
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (run_id, source_type, source_id, field_name, original_value,
-                 reextracted_value, is_match),
+                (
+                    run_id,
+                    source_type,
+                    source_id,
+                    field_name,
+                    original_value,
+                    reextracted_value,
+                    is_match,
+                ),
             )
             return cursor.fetchone()[0]
 

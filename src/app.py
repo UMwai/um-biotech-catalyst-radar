@@ -148,9 +148,10 @@ def load_data(config: Config):
             # Step 1: Aggregate Catalysts (CT + FDA)
             # aggregator handles fetching and mapping
             from data.catalyst_aggregator import CatalystAggregator
+
             aggregator = CatalystAggregator()
             df = aggregator.fetch_all_catalysts()
-            
+
             if df.empty:
                 return df
 
@@ -160,7 +161,7 @@ def load_data(config: Config):
             # The aggregator returns 'catalyst_date'. Let's ensure compatibility.
             df["completion_date"] = df["catalyst_date"]
             if "condition" not in df.columns:
-                 df["condition"] = df["description"]
+                df["condition"] = df["description"]
 
             # Filter to only matched tickers
             df = df[df["ticker"].notna()]

@@ -4,7 +4,7 @@ A micro-SaaS dashboard that tracks Phase 2/3 clinical trial catalysts for small-
 
 ## The Problem
 
-Biotech stocks often see a 20-50% "run-up" in the 2-6 weeks before major clinical trial results. Retail traders know this strategy works, but tracking thousands of trial dates on ClinicalTrials.gov is impossible.
+Biotech stocks can move sharply around clinical trial results, but tracking thousands of trial dates on ClinicalTrials.gov by hand is impractical.
 
 ## The Solution
 

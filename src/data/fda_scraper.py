@@ -96,9 +96,9 @@ class FDAScraper:
 
     def __init__(self):
         self.session = requests.Session()
-        self.session.headers.update({
-            "User-Agent": "BiotechCatalystRadar/1.0 (contact@example.com)"
-        })
+        self.session.headers.update(
+            {"User-Agent": "BiotechCatalystRadar/1.0 (contact@example.com)"}
+        )
 
     def fetch_recent_approvals(self, months_back: int = 3) -> List[Dict[str, Any]]:
         """Fetch recent FDA drug approvals from OpenFDA.
@@ -128,13 +128,17 @@ class FDAScraper:
 
                     for sub in submissions:
                         if sub.get("submission_status") == "AP":  # Approved
-                            approvals.append({
-                                "drug_name": openfda.get("brand_name", ["Unknown"])[0],
-                                "manufacturer": openfda.get("manufacturer_name", ["Unknown"])[0],
-                                "application_number": result.get("application_number", ""),
-                                "approval_date": sub.get("submission_status_date", ""),
-                                "submission_type": sub.get("submission_type", ""),
-                            })
+                            approvals.append(
+                                {
+                                    "drug_name": openfda.get("brand_name", ["Unknown"])[0],
+                                    "manufacturer": openfda.get("manufacturer_name", ["Unknown"])[
+                                        0
+                                    ],
+                                    "application_number": result.get("application_number", ""),
+                                    "approval_date": sub.get("submission_status_date", ""),
+                                    "submission_type": sub.get("submission_type", ""),
+                                }
+                            )
             else:
                 logger.warning(f"OpenFDA returned status {response.status_code}")
         except Exception as e:
@@ -168,13 +172,15 @@ class FDAScraper:
                             # Try to parse date
                             parsed_date = self._parse_fda_date(date_text)
                             if parsed_date and parsed_date > datetime.now():
-                                meetings.append({
-                                    "event_type": "AdCom",
-                                    "event_date": parsed_date.strftime("%Y-%m-%d"),
-                                    "committee": committee,
-                                    "topic": topic,
-                                    "source_url": self.ADCOM_URL,
-                                })
+                                meetings.append(
+                                    {
+                                        "event_type": "AdCom",
+                                        "event_date": parsed_date.strftime("%Y-%m-%d"),
+                                        "committee": committee,
+                                        "topic": topic,
+                                        "source_url": self.ADCOM_URL,
+                                    }
+                                )
 
                 logger.info(f"Found {len(meetings)} upcoming AdCom meetings")
         except Exception as e:
@@ -228,30 +234,34 @@ class FDAScraper:
         pdufa_df = self.fetch_pdufa_dates()
         if not pdufa_df.empty:
             for _, row in pdufa_df.iterrows():
-                all_events.append({
-                    "ticker": row.get("ticker"),
-                    "drug_name": row.get("drug"),
-                    "indication": row.get("indication"),
-                    "event_type": row.get("event_type", "PDUFA"),
-                    "event_date": row.get("event_date"),
-                    "source": row.get("source", "Curated"),
-                    "source_reference": row.get("source_reference", ""),
-                })
+                all_events.append(
+                    {
+                        "ticker": row.get("ticker"),
+                        "drug_name": row.get("drug"),
+                        "indication": row.get("indication"),
+                        "event_type": row.get("event_type", "PDUFA"),
+                        "event_date": row.get("event_date"),
+                        "source": row.get("source", "Curated"),
+                        "source_reference": row.get("source_reference", ""),
+                    }
+                )
 
         # 2. AdCom meetings
         adcoms = self.fetch_adcom_meetings()
         for meeting in adcoms:
             # Try to extract drug/company from topic
             ticker, drug = self._extract_company_from_adcom(meeting.get("topic", ""))
-            all_events.append({
-                "ticker": ticker,
-                "drug_name": drug,
-                "indication": meeting.get("topic", ""),
-                "event_type": "AdCom",
-                "event_date": meeting.get("event_date"),
-                "source": "FDA",
-                "source_reference": meeting.get("source_url", ""),
-            })
+            all_events.append(
+                {
+                    "ticker": ticker,
+                    "drug_name": drug,
+                    "indication": meeting.get("topic", ""),
+                    "event_type": "AdCom",
+                    "event_date": meeting.get("event_date"),
+                    "source": "FDA",
+                    "source_reference": meeting.get("source_url", ""),
+                }
+            )
 
         df = pd.DataFrame(all_events)
 
@@ -267,10 +277,10 @@ class FDAScraper:
         date_text = date_text.strip()
 
         formats = [
-            "%B %d, %Y",    # January 15, 2025
-            "%b %d, %Y",    # Jan 15, 2025
-            "%m/%d/%Y",     # 01/15/2025
-            "%Y-%m-%d",     # 2025-01-15
+            "%B %d, %Y",  # January 15, 2025
+            "%b %d, %Y",  # Jan 15, 2025
+            "%m/%d/%Y",  # 01/15/2025
+            "%Y-%m-%d",  # 2025-01-15
         ]
 
         for fmt in formats:
@@ -309,15 +319,17 @@ class FDAScraper:
 
         In production, this would persist to database.
         """
-        KNOWN_PDUFA_DATES.append({
-            "ticker": ticker,
-            "drug": drug,
-            "indication": indication,
-            "event_type": "PDUFA",
-            "event_date": event_date,
-            "source": source,
-            "source_reference": source_reference,
-        })
+        KNOWN_PDUFA_DATES.append(
+            {
+                "ticker": ticker,
+                "drug": drug,
+                "indication": indication,
+                "event_type": "PDUFA",
+                "event_date": event_date,
+                "source": source,
+                "source_reference": source_reference,
+            }
+        )
         logger.info(f"Added PDUFA date: {ticker} - {drug} on {event_date}")
 
 
